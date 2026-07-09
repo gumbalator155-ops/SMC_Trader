@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from logging.handlers import RotatingFileHandler
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -33,8 +34,10 @@ class LoggerFactory:
             console_handler.setLevel(level)
             console_handler.setFormatter(formatter)
 
-            file_handler = logging.FileHandler(
+            file_handler = RotatingFileHandler(
                 logs_dir / settings.file_name,
+                maxBytes=settings.max_bytes,
+                backupCount=settings.backup_count,
                 encoding="utf-8",
             )
             file_handler.setLevel(level)

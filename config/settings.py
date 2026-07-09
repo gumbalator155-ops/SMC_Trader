@@ -1,142 +1,17 @@
-"""Typed configuration for the SMC Trader infrastructure layer."""
+"""Root settings for the SMC Trader application."""
 
 from __future__ import annotations
 
 import logging
 import os
 from dataclasses import dataclass, field
-from enum import Enum
 from pathlib import Path
 from typing import Mapping
 
-
-class TimeFrame(str, Enum):
-    """Supported MetaTrader 5 chart timeframes."""
-
-    M1 = "M1"
-    M5 = "M5"
-    M15 = "M15"
-    M30 = "M30"
-    H1 = "H1"
-    H4 = "H4"
-    D1 = "D1"
-
-    @classmethod
-    def from_value(cls, value: str, default: "TimeFrame" | None = None) -> "TimeFrame":
-        """Return a timeframe enum from a string value."""
-        fallback = cls.M15 if default is None else default
-        try:
-            normalized_value = value.strip().upper()
-            for timeframe in cls:
-                if timeframe.value == normalized_value:
-                    return timeframe
-            logging.getLogger(__name__).warning(
-                "Unsupported timeframe '%s'. Default '%s' is used.",
-                value,
-                fallback.value,
-            )
-            return fallback
-        except Exception:
-            logging.getLogger(__name__).exception(
-                "Failed to parse timeframe. Default '%s' is used.",
-                fallback.value,
-            )
-            return fallback
-
-
-class LogLevel(str, Enum):
-    """Supported application logging levels."""
-
-    DEBUG = "DEBUG"
-    INFO = "INFO"
-    WARNING = "WARNING"
-    ERROR = "ERROR"
-    CRITICAL = "CRITICAL"
-
-    @classmethod
-    def from_value(cls, value: str, default: "LogLevel" | None = None) -> "LogLevel":
-        """Return a log level enum from a string value."""
-        fallback = cls.INFO if default is None else default
-        try:
-            normalized_value = value.strip().upper()
-            for level in cls:
-                if level.value == normalized_value:
-                    return level
-            logging.getLogger(__name__).warning(
-                "Unsupported log level '%s'. Default '%s' is used.",
-                value,
-                fallback.value,
-            )
-            return fallback
-        except Exception:
-            logging.getLogger(__name__).exception(
-                "Failed to parse log level. Default '%s' is used.",
-                fallback.value,
-            )
-            return fallback
-
-
-@dataclass(frozen=True, slots=True)
-class MT5Settings:
-    """MetaTrader 5 connection and market data settings."""
-
-    login: int | None = None
-    password: str | None = field(default=None, repr=False)
-    server: str | None = None
-    symbol: str = "EURUSD"
-    timeframe: TimeFrame = TimeFrame.M15
-    rates_count: int = 500
-    rates_start_position: int = 0
-    connection_timeout_ms: int = 60_000
-
-
-@dataclass(frozen=True, slots=True)
-class RiskSettings:
-    """Risk settings reserved for future strategy and execution stages."""
-
-    risk_per_trade: float = 0.01
-    magic_number: int = 155_001
-
-
-@dataclass(frozen=True, slots=True)
-class PathSettings:
-    """Filesystem paths used by the application."""
-
-    project_root: Path
-    logs_dir: Path
-    data_dir: Path
-
-    @classmethod
-    def default(cls) -> "PathSettings":
-        """Build default project paths relative to this repository."""
-        try:
-            project_root = Path(__file__).resolve().parents[1]
-            return cls(
-                project_root=project_root,
-                logs_dir=project_root / "logs",
-                data_dir=project_root / "data",
-            )
-        except Exception:
-            logging.getLogger(__name__).exception(
-                "Failed to build default paths. Current working directory is used."
-            )
-            project_root = Path.cwd()
-            return cls(
-                project_root=project_root,
-                logs_dir=project_root / "logs",
-                data_dir=project_root / "data",
-            )
-
-
-@dataclass(frozen=True, slots=True)
-class LoggingSettings:
-    """Application logging settings."""
-
-    logger_name: str = "smc_trader"
-    level: LogLevel = LogLevel.INFO
-    file_name: str = "smc_trader.log"
-    message_format: str = "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
-    date_format: str = "%Y-%m-%d %H:%M:%S"
+from config.mt5_settings import MT5Settings, TimeFrame
+from config.risk_settings import RiskSettings
+from config.path_settings import PathSettings
+from config.logging_settings import LoggingSettings, LogLevel
 
 
 @dataclass(frozen=True, slots=True)

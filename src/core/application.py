@@ -8,7 +8,9 @@ from enum import Enum
 from typing import Protocol
 
 from config.settings import AppSettings
-from src.mt5 import MT5Connector
+from src.core.container import Container
+from src.data.interfaces import DataProvider
+from src.mt5.connector import MT5Connector
 from src.utils import LoggerFactory
 
 
@@ -40,7 +42,8 @@ class Application:
 
     settings: AppSettings
     logger: logging.Logger
-    connector: TerminalConnector
+    connector: MT5Connector
+    container: Container
 
     @classmethod
     def create(cls, settings: AppSettings | None = None) -> "Application":
@@ -51,24 +54,26 @@ class Application:
                 app_settings.logging,
                 app_settings.paths.logs_dir,
             )
-            connector_logger = LoggerFactory.get_logger(
-                f"{app_settings.logging.logger_name}.mt5"
-            )
-            connector = MT5Connector(app_settings.mt5, connector_logger)
+            container = Container(app_settings)
+            connector = container.get(MT5Connector)
+            
             return cls(
                 settings=app_settings,
                 logger=logger,
                 connector=connector,
+                container=container,
             )
         except Exception:
             logging.basicConfig(level=logging.INFO)
             fallback_logger = logging.getLogger("smc_trader")
             fallback_logger.exception("Failed to create application.")
             fallback_settings = settings or AppSettings()
+            container = Container(fallback_settings)
             return cls(
                 settings=fallback_settings,
                 logger=fallback_logger,
-                connector=MT5Connector(fallback_settings.mt5, fallback_logger),
+                connector=container.get(MT5Connector),
+                container=container,
             )
 
     def run(self) -> int:
