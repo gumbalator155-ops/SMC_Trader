@@ -7,6 +7,7 @@ from pathlib import Path
 
 from config.settings import AppSettings, LoggingSettings, PathSettings
 from src.core.application import Application, ExitCode
+from src.core.container import Container
 from src.utils import LoggerFactory
 
 
@@ -50,10 +51,12 @@ def test_application_run_successful_infrastructure_cycle(tmp_path: Path) -> None
     settings = _make_settings(tmp_path)
     logger = LoggerFactory.configure(settings.logging, settings.paths.logs_dir)
     connector = FakeConnector()
+    container = Container(settings)
     application = Application(
         settings=settings,
         logger=logger,
         connector=connector,
+        container=container,
     )
 
     exit_code = application.run()
